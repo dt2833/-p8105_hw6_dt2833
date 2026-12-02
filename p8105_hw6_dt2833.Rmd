@@ -1,0 +1,11 @@
+---
+title: "p8105_hw6_dt2833"
+author: "Dominique Tzou"
+date: "2026-12-02"
+output: github_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+

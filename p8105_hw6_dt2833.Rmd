@@ -112,3 +112,14 @@ est_df |>
 
 
 The city with the highest estimated odds ratio is Albuquerque, NM. For cities Albuquerque, NM, Stockton, CA and Fresno, CA, male victims are estimated to have higher odds of a solved homicides than female victims. For the rest countries, female victims have a greater odds of a solved homicide than male victims. The lowest estimated odds ratio is New York
+
+
+
+## Problem 2
+
+importing data 
+```{r}
+library(p8105.datasets)
+data("weather_df")
+```
+

@@ -9,3 +9,106 @@ output: github_document
 knitr::opts_chunk$set(echo = TRUE)
 ```
 
+
+```{r}
+library(tidyverse)
+
+```
+
+## Problem 1 
+
+Create a city_state variable (e.g. “Baltimore, MD”), and a binary variable indicating whether the homicide is solved. Omit cities Dallas, TX; Phoenix, AZ; and Kansas City, MO – these don’t report victim race. Also omit Tulsa, AL – this is a data entry mistake. For this problem, limit your analysis those for whom victim_race is white or black. Be sure that victim_age is numeric.
+
+
+
+Preparing datasets
+```{r}
+homicide_df = 
+  read_csv("data/homicide-data.csv") |> 
+  mutate(
+    city_state = paste0(city, ", ", state),
+    victim_age = as.numeric(victim_age),
+    resolved = as.numeric(disposition == "Closed by arrest")) |> 
+  filter(!city_state %in% c("Dallas, TX", "Phoenix, AZ" , "Kansas City, MO", "Tulsa, AL"), 
+         victim_race %in% c("Black", "White"))
+    
+baltimore_df = 
+  homicide_df |> 
+  filter(city_state == "Baltimore, MD") |> 
+  mutate(victim_race = fct_relevel(victim_race, "White")) |> 
+  select(city_state,resolved, victim_age, victim_race, victim_sex)
+
+
+```
+
+
+For the city of Baltimore, MD, use the glm function to fit a logistic regression with resolved vs unresolved as the outcome and victim age, sex and race as predictors. Save the output of glm as an R object; apply the broom::tidy to this object; and obtain the estimate and confidence interval of the adjusted odds ratio for solving homicides comparing male victims to female victims keeping all other variables fixed.
+
+
+the city of Baltimore, MD logistic regression 
+```{r}
+ baltimore_logistic = 
+  baltimore_df |> 
+  glm(resolved ~ victim_age + victim_race + victim_sex, data = _, family = binomial()) 
+
+
+```
+
+
+the estimate and confidence interval of the adjusted odds ratio for solving homicides comparing male victims to female victims keeping all other variables fixed
+```{r}
+baltimore_logistic |> 
+  broom::tidy() |> 
+mutate(OR = exp(estimate), 
+       CI_lower = round(estimate - (1.96*(std.error)),3),
+       CI_upper = round(estimate + (1.96*(std.error)),3),
+       CI= paste0("(", CI_lower, ", " ,CI_upper, ")")) |>
+  select(term, OR, CI) |> 
+  filter(term == "victim_sexMale" )|>
+  knitr::kable(digits = 3)
+```
+
+
+
+Now run glm for each of the cities in your dataset, and extract the adjusted odds ratio (and CI) for solving homicides comparing male victims to female victims. Do this within a “tidy” pipeline, making use of purrr::map, list columns, and unnest as necessary to create a dataframe with estimated ORs and CIs for each city.
+
+
+
+```{r}
+source("source/or_ci.R")
+or_ci("Baltimore, MD" )
+
+city_state_df = 
+  homicide_df |> 
+    count(city_state) |>
+  select(city_state)
+
+
+est_df = 
+  city_state_df |>
+  mutate(
+    or_df = map(city_state, or_ci)
+  ) |> 
+  unnest(or_df)
+  
+
+```
+
+
+Create a plot that shows the estimated ORs and CIs for each city. Organize cities according to estimated OR, and comment on the plot.
+
+Plot
+```{r}
+est_df |> 
+   arrange(desc(OR)) |> 
+ ggplot( aes(x = fct_inorder(city_state), y = OR)) +
+  geom_point(size = 3, color = "steelblue") +
+  geom_errorbar(aes(ymin = CI_lower, ymax =CI_upper), width = 0.15, linewidth = 0.8) +
+  labs(title = "Odds Ratio Estimates with 95% Confidence Intervals, for solving homicides comparing male victims to female victims",
+       x = "City, State",
+       y = "Estimated Adjusted OR") +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1))
+```
+
+
+The city with the highest estimated odds ratio is Albuquerque, NM. For cities Albuquerque, NM, Stockton, CA and Fresno, CA, male victims are estimated to have higher odds of a solved homicides than female victims. For the rest countries, female victims have a greater odds of a solved homicide than male victims. The lowest estimated odds ratio is New York

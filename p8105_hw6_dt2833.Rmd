@@ -279,15 +279,13 @@ __Diagnostics__
 
 show a plot of model residuals against fitted values – use add_predictions and add_residuals in making this plot.
 ```{r}
+
 birthweight_df |> 
   modelr::add_residuals(fit) |> 
-  ggplot(aes(x = gaweeks, y = resid)) + geom_violin()
+   modelr::add_predictions(fit) |> 
+  ggplot(aes(x = resid, y = pred)) + geom_point()
 
 ```
-
-```{r}
-birthweight_df |> 
-  modelr::add_residuals(fit) |> 
-  ggplot(aes(x = gaweeks, y = resid)) + geom_point()
-```
+The main cluster of points is centered around 0 residual (good sign of hypothesized model) and 3000 grams of of fitted value (predicted birthweight). 
+There are some outliers under 1500 grams of fitted value (predicted birthweight) and over 1000 residual value. 
 

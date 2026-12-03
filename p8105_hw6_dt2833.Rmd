@@ -116,7 +116,7 @@ data("weather_df")
 ```
 
 
-Creating Dataframes
+#### Creating Dataframes
 ```{r}
 results = 
 weather_df |> 
@@ -199,10 +199,7 @@ knitr::kable(digits = 3)
 
 ## Problem 03 
 
-Load and clean the data for regression analysis (i.e. use appropriate variable names, convert numeric to factor where appropriate, check for the presence of missing data, etc.).
-
-
-
+Loading and cleaning the data for regression analysis
 ```{r}
 
 
@@ -220,27 +217,27 @@ janitor::clean_names() |>
 
 ```
 
-Renamed variable "babysex" to "bsex" to be consistent with baby-prefix "b"
+Renamed variable "babysex" to "bsex" to be consistent with baby-prefix "b". 
 I converted  categorical variables bsex, frace, mrace, malform from numerical to factor variables. 
 Using view(birthweight_df) column summary, there are no missing values (0%NA) for all variables. However the range for variables pnumlbw and pnumgsa is 0. 
 
-Propose a regression model for birthweight. This model may be based on a hypothesized structure for the factors that underly birthweight, on a data-driven model-building process, or a combination of the two. Describe your modeling process and show a plot of model residuals against fitted values – use add_predictions and add_residuals in making this plot.
 
 #### Modeling Process
 __Selecting Variables__
-Based on my own reasoning and hypothesis of variables that would influence birthweight, I selected the following variables to explore their modeling capabilities of outcome birthweight. Variables I found unreasonable or did not have a substantial spread of range values (pnumlbw and pnumgsa) were excluded. 
 
-Measurements of baby size, that I believe strongly coorelate to birthweight: 
+Based on my own reasoning and hypothesis of variables that would influence birthweight, I selected the following variables to explore their modeling capabilities of outcome birthweight. Variables I found unreasonable or did not have a substantial spread of range values (such as pnumlbw and pnumgsa) were excluded. 
+
+Measurements of baby size, that I believe strongly correlate to birthweight: 
 bhead: baby’s head circumference at birth (centimeters)
 blength: baby’s length at birth (centimeters)
 
-Other baby variables: 
+Other important baby variable: 
 gaweeks: gestational age in weeks
 - Older babies have a longer time to grow and have a heavier birthweight. 
 
-Mother's factors: 
+important mother's factor: 
 wtgain: mother’s weight gain during pregnancy (pounds)
-(This was selected over pre-pregnancy information, because father's genetics also plays a part in the baby's weight. 
+(This was selected over mother pre-pregnancy information, because father's genetics also plays a part in the baby's weight. 
 This was selected over mother’s weight at delivery, because wtgain provides information on change: how big or small the increase in weight was, which the baby's weight contributes to)
 
 
@@ -251,11 +248,11 @@ summary(fit)
 
 ```
 
-From the summary of the fitted model, the pvalues of the slopes are > 0.05, so they are statistically significant at a 95% confidence interval. Thus we will keep my hypothesized model as is. 
+From the summary of the fitted model, the pvalues of the slopes are > 0.05, so they are statistically significant at a 95% confidence interval. Thus I will keep my hypothesized model as is. 
 
 __Diagnostics__
 
-show a plot of model residuals against fitted values – use add_predictions and add_residuals in making this plot.
+plot of model residuals against fitted values
 ```{r}
 
 birthweight_df |> 
@@ -267,8 +264,8 @@ birthweight_df |>
         y = "fitted values (predicted birthweight)")
 
 ```
-The main cluster of points is centered around 0 residual (good sign of hypothesized model) and 3000 grams of of fitted value (predicted birthweight). 
-There are some outliers under 1500 grams of fitted value (predicted birthweight) and over 1000 residual value. 
+The main cluster of points is centered around 0 residual value (good sign of hypothesized model) and 3000 grams of fitted value (predicted birthweight). 
+There are some outliers under 1500 grams of fitted value (predicted birthweight) and over 1000 residual difference value. 
 
 
 ### Cross Validation 
@@ -290,9 +287,7 @@ summary(fit3)
 ```
 
 
-Make this comparison in terms of the cross-validated prediction error; use crossv_mc and functions in purrr as appropriate.
-
-
+Comparison in terms of the cross-validated prediction error
 ```{r}
 
 cv_df = 

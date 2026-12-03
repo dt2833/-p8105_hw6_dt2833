@@ -19,9 +19,6 @@ library(mgcv)
 
 ## Problem 1 
 
-Create a city_state variable (e.g. “Baltimore, MD”), and a binary variable indicating whether the homicide is solved. Omit cities Dallas, TX; Phoenix, AZ; and Kansas City, MO – these don’t report victim race. Also omit Tulsa, AL – this is a data entry mistake. For this problem, limit your analysis those for whom victim_race is white or black. Be sure that victim_age is numeric.
-
-
 
 Preparing datasets
 ```{r}
@@ -45,9 +42,6 @@ baltimore_df =
 ```
 
 
-For the city of Baltimore, MD, use the glm function to fit a logistic regression with resolved vs unresolved as the outcome and victim age, sex and race as predictors. Save the output of glm as an R object; apply the broom::tidy to this object; and obtain the estimate and confidence interval of the adjusted odds ratio for solving homicides comparing male victims to female victims keeping all other variables fixed.
-
-
 the city of Baltimore, MD logistic regression 
 ```{r}
  baltimore_logistic = 
@@ -63,8 +57,8 @@ the estimate and confidence interval of the adjusted odds ratio for solving homi
 baltimore_logistic |> 
   broom::tidy() |> 
 mutate(OR = exp(estimate), 
-       CI_lower = round(estimate - (1.96*(std.error)),3),
-       CI_upper = round(estimate + (1.96*(std.error)),3),
+       CI_lower = round(exp(estimate - (1.96*(std.error))),3),
+       CI_upper = round(exp(estimate + (1.96*(std.error))),3),
        CI= paste0("(", CI_lower, ", " ,CI_upper, ")")) |>
   select(term, OR, CI) |> 
   filter(term == "victim_sexMale" )|>
@@ -73,21 +67,18 @@ mutate(OR = exp(estimate),
 
 
 
-Now run glm for each of the cities in your dataset, and extract the adjusted odds ratio (and CI) for solving homicides comparing male victims to female victims. Do this within a “tidy” pipeline, making use of purrr::map, list columns, and unnest as necessary to create a dataframe with estimated ORs and CIs for each city.
 
-
-
+Creating a dataframe with estimated ORs and CIs for each city, for solving homicides comparing male victims to female victims
 ```{r}
 source("source/or_ci.R")
-or_ci("Baltimore, MD" )
 
-city_state_df = 
+city_state_df = #list of city states
   homicide_df |> 
     count(city_state) |>
   select(city_state)
 
 
-est_df = 
+est_df = #dataframe with estimated ORs and CIs for each city
   city_state_df |>
   mutate(
     or_df = map(city_state, or_ci)
@@ -98,9 +89,7 @@ est_df =
 ```
 
 
-Create a plot that shows the estimated ORs and CIs for each city. Organize cities according to estimated OR, and comment on the plot.
-
-Plot
+Plot that shows the estimated ORs and CIs for each city, organized according to estimated OR
 ```{r}
 est_df |> 
    arrange(desc(OR)) |> 
@@ -114,7 +103,7 @@ est_df |>
 ```
 
 
-The city with the highest estimated odds ratio is Albuquerque, NM. For cities Albuquerque, NM, Stockton, CA and Fresno, CA, male victims are estimated to have higher odds of a solved homicides than female victims. For the rest countries, female victims have a greater odds of a solved homicide than male victims. The lowest estimated odds ratio is New York
+The city with the highest estimated odds ratio is Albuquerque, NM. For cities Albuquerque, NM, Stockton, CA and Fresno, CA, male victims are estimated to have higher odds of a solved homicides than female victims. For the rest countries, female victims have a greater odds of a solved homicide than male victims. The lowest estimated odds ratio is New York, NY. 
 
 
 
@@ -126,19 +115,8 @@ library(p8105.datasets)
 data("weather_df")
 ```
 
- We’ll focus on a simple linear regression with tmax as the response with tmin and prcp as the predictors, and are interested in the distribution of two quantities estimated from these data:
 
-𝑟̂ 2
-𝛽̂ 1𝛽̂ 2
-Use 5000 bootstrap samples and, for each bootstrap sample, produce estimates of these two quantities. Plot the distribution of your estimates, and describe these in words. Using the 5000 bootstrap estimates, identify the 2.5% and 97.5% quantiles to provide a 95% confidence interval for 𝑟̂ 2
- and 𝛽̂ 1𝛽̂ 2
-.
-
-Note: broom::glance() is helpful for extracting 𝑟̂ 2
- from a fitted regression, and broom::tidy() (with some additional wrangling) should help in computing 𝛽̂ 1𝛽̂ 2
-.
-
-
+Creating Dataframes
 ```{r}
 results = 
 weather_df |> 
@@ -161,7 +139,7 @@ slopes_df =
     names_from = term,
     values_from = estimate
   ) |> 
-  mutate (tmin_prcp = tmin/prcp  )
+  mutate (tmin_prcp = tmin/prcp  ) #𝛽1/ 𝛽2
 
 
 #rsquared
@@ -170,18 +148,16 @@ results_glance =
   select(.id,results_glance ) |> 
   unnest(results_glance)  
 
-
-
-
 ```
 
 
-Plots 
+#### Plots 
 ```{r}
 
 #𝛽1/ 𝛽2
 slopes_df|> 
-ggplot(aes(x = tmin_prcp)) + geom_density()
+ggplot(aes(x = tmin_prcp)) + geom_density() + 
+  labs(title = "Density Plot of β^1/ β^2")
 
 
 
@@ -195,9 +171,9 @@ is skewed to the left, with its center around -170.
 results_glance |> 
 ggplot(aes(x = r.squared)) + geom_density()
 ```
-The density distribution of  r^2 appears to be bell curved and approximately normally distributed, when its center slightly shifted right around 0.942. 
+The density distribution of  r^2 appears to be bell curved and approximately normally distributed, with its center slightly shifted right around 0.942. 
 
-Confidence Interval for rsquared
+__Confidence Interval for rsquared__
 ```{r}
 #rsquared
 results_glance |> 
@@ -209,7 +185,7 @@ results_glance |>
 ```
 
 
-Confidence Interval for 𝛽1/ 𝛽2
+__Confidence Interval for 𝛽1/ 𝛽2__
 ```{r}
 #tmin_prcp, 𝛽1/ 𝛽2
 slopes_df |> 
@@ -341,7 +317,8 @@ cv_df |>
     values_to = "rmse",
     names_prefix = "rmse_") |> 
   mutate(model = fct_inorder(model)) |> 
-  ggplot(aes(x = model, y = rmse)) + geom_violin()
+  ggplot(aes(x = model, y = rmse)) + geom_violin() + 
+  labs(title = "cross-validated prediction error of birthweight proposed models")
 
 ```
 

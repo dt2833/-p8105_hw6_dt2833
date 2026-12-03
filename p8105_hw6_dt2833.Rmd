@@ -12,6 +12,8 @@ knitr::opts_chunk$set(echo = TRUE)
 
 ```{r}
 library(tidyverse)
+library(modelr)
+library(mgcv)
 
 ```
 
@@ -283,9 +285,66 @@ show a plot of model residuals against fitted values – use add_predictions and
 birthweight_df |> 
   modelr::add_residuals(fit) |> 
    modelr::add_predictions(fit) |> 
-  ggplot(aes(x = resid, y = pred)) + geom_point()
+  ggplot(aes(x = resid, y = pred)) + geom_point() + 
+  labs( title = "Model residuals against fitted values of birthweight", 
+        x = "residuals", 
+        y = "fitted values (predicted birthweight)")
 
 ```
 The main cluster of points is centered around 0 residual (good sign of hypothesized model) and 3000 grams of of fitted value (predicted birthweight). 
 There are some outliers under 1500 grams of fitted value (predicted birthweight) and over 1000 residual value. 
+
+
+### Cross Validation 
+
+Comparing my model to two others:
+
+One using length at birth and gestational age as predictors (main effects only)
+```{r}
+
+fit2 = lm(bwt ~ blength + gaweeks, data = birthweight_df)
+summary(fit2)
+```
+
+One using head circumference, length, sex, and all interactions (including the three-way interaction) between these
+```{r}
+
+fit3 = lm(bwt ~ bhead* blength* bsex , data = birthweight_df)
+summary(fit3)
+```
+
+
+Make this comparison in terms of the cross-validated prediction error; use crossv_mc and functions in purrr as appropriate.
+
+
+```{r}
+
+cv_df = 
+  crossv_mc(birthweight_df, 100) 
+
+cv_df = 
+cv_df |> 
+  mutate(
+    my_mod  = map(train, \(df) lm(bwt ~ bhead + blength + gaweeks + wtgain, data = birthweight_df)),
+    length_age_mod     = map(train, \(df) lm(bwt ~ blength + gaweeks, data = birthweight_df)),
+    interact_mod  = map(train, \(df) lm(bwt ~ bhead* blength* bsex , data = birthweight_df))) |> 
+  mutate(
+    rmse_my = map2_dbl(my_mod, test, \(mod, df) rmse(model = mod, data = df)),
+    rmse_length_age    = map2_dbl(length_age_mod, test, \(mod, df) rmse(model = mod, data = df)),
+    rmse_interact = map2_dbl(interact_mod , test, \(mod, df) rmse(model = mod, data = df)))
+
+cv_df |> 
+  select(starts_with("rmse")) |> 
+  pivot_longer(
+    everything(),
+    names_to = "model", 
+    values_to = "rmse",
+    names_prefix = "rmse_") |> 
+  mutate(model = fct_inorder(model)) |> 
+  ggplot(aes(x = model, y = rmse)) + geom_violin()
+
+```
+
+Based on the results of the cross-validated prediction error plot, my proposed model performs the best for predictive accuracy of birthweight, with lower rmse values than the other 2 proposed models. The model with predictors head circumference, length, sex, and all interactions also  has good predictive accuracy but interpretability of the three-way interaction may be challenging. 
+
 

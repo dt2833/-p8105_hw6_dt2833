@@ -24,7 +24,8 @@ Create a city_state variable (e.g. “Baltimore, MD”), and a binary variable i
 Preparing datasets
 ```{r}
 homicide_df = 
-  read_csv("data/homicide-data.csv") |> 
+  read_csv("data/homicide-data.csv",
+   na = c("NA", ".", ""))|>
   mutate(
     city_state = paste0(city, ", ", state),
     victim_age = as.numeric(victim_age),
@@ -216,3 +217,77 @@ slopes_df |>
 knitr::kable(digits = 3)
 
 ```
+
+
+## Problem 03 
+
+Load and clean the data for regression analysis (i.e. use appropriate variable names, convert numeric to factor where appropriate, check for the presence of missing data, etc.).
+
+
+
+```{r}
+
+
+birthweight_df = 
+  read_csv("data/birthweight.csv",  
+           na = c("NA", ".", ""))|>
+janitor::clean_names() |> 
+  rename(bsex = babysex ) |> #b for consistency
+  mutate(
+        bsex =as.factor(bsex), # converting categorical variables into factors
+        frace =as.factor(frace), 
+        mrace =as.factor(mrace),
+        malform =as.factor(malform)
+  )
+
+```
+
+Renamed variable "babysex" to "bsex" to be consistent with baby-prefix "b"
+I converted  categorical variables bsex, frace, mrace, malform from numerical to factor variables. 
+Using view(birthweight_df) column summary, there are no missing values (0%NA) for all variables. However the range for variables pnumlbw and pnumgsa is 0. 
+
+Propose a regression model for birthweight. This model may be based on a hypothesized structure for the factors that underly birthweight, on a data-driven model-building process, or a combination of the two. Describe your modeling process and show a plot of model residuals against fitted values – use add_predictions and add_residuals in making this plot.
+
+#### Modeling Process
+__Selecting Variables__
+Based on my own reasoning and hypothesis of variables that would influence birthweight, I selected the following variables to explore their modeling capabilities of outcome birthweight. Variables I found unreasonable or did not have a substantial spread of range values (pnumlbw and pnumgsa) were excluded. 
+
+Measurements of baby size, that I believe strongly coorelate to birthweight: 
+bhead: baby’s head circumference at birth (centimeters)
+blength: baby’s length at birth (centimeters)
+
+Other baby variables: 
+gaweeks: gestational age in weeks
+- Older babies have a longer time to grow and have a heavier birthweight. 
+
+Mother's factors: 
+wtgain: mother’s weight gain during pregnancy (pounds)
+(This was selected over pre-pregnancy information, because father's genetics also plays a part in the baby's weight. 
+This was selected over mother’s weight at delivery, because wtgain provides information on change: how big or small the increase in weight was, which the baby's weight contributes to)
+
+
+Proposed regression model for birthweight
+```{r}
+fit = lm(bwt ~ bhead + blength + gaweeks + wtgain, data = birthweight_df)
+summary(fit)
+
+```
+
+From the summary of the fitted model, the pvalues of the slopes are > 0.05, so they are statistically significant at a 95% confidence interval. Thus we will keep my hypothesized model as is. 
+
+__Diagnostics__
+
+show a plot of model residuals against fitted values – use add_predictions and add_residuals in making this plot.
+```{r}
+birthweight_df |> 
+  modelr::add_residuals(fit) |> 
+  ggplot(aes(x = gaweeks, y = resid)) + geom_violin()
+
+```
+
+```{r}
+birthweight_df |> 
+  modelr::add_residuals(fit) |> 
+  ggplot(aes(x = gaweeks, y = resid)) + geom_point()
+```
+
